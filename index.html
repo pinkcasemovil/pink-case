@@ -3061,7 +3061,7 @@ HORARIOS DE ATENCIÓN
 
 
     /* ---------- Catálogo ---------- */
-    const CATS = [["all", "Ver todo"], ["fundas", "Fundas"], ["transparente", "Transparente"], ["micas", "Micas"], ["audifonos", "Audífonos"], ["baterias", "Baterías"], ["servicios", "Servicios y más"]];
+    const CATS = [["all", "Ver todo"], ["fundas", "Fundas"], ["micas", "Micas"], ["audifonos", "Audífonos"], ["baterias", "Baterías"], ["servicios", "Servicios y más"]];
     let activeCat = "all";
 
     function renderFilters() {
@@ -3347,7 +3347,7 @@ HORARIOS DE ATENCIÓN
       /* Selector de dispositivo: solo fundas (los únicos con modelos
          reales). El elegido se conserva si el producto lo soporta;
          si no, se usa el modelo de origen (visor) o el primero. */
-      const opciones = (p.cat === "fundas" || p.cat === "transparente")
+      const opciones = (p.cat === "fundas")
         ? ((p.modelos && p.modelos.length) ? p.modelos : (p.model ? [p.model] : [])).map(m => (p.brand && m.toLowerCase().startsWith(p.brand.toLowerCase())) ? m : p.brand + " " + m)
         : [];
       const wrapSel = document.getElementById("tc-selector-wrap");
@@ -3648,7 +3648,7 @@ HORARIOS DE ATENCIÓN
          escriben en el panel (tit1/tit2/tit3); vacío = título automático. */
       const mat = [(p.mat1 || "").trim(), (p.mat2 || "").trim(), (p.mat3 || "").trim()];
       const tit = [(p.tit1 || "").trim(), (p.tit2 || "").trim(), (p.tit3 || "").trim()];
-      if (p.cat === "fundas" || p.cat === "transparente") {
+      if (p.cat === "fundas") {
         const b = [];
         if (etq.has("magsafe")) b.push({ t: tit[0] || "Fijación MagSafe", x: mat[0] || "El aro magnético alinea el celular con cargadores y soportes MagSafe, sin quitar la funda." });
         else {
@@ -3709,7 +3709,7 @@ HORARIOS DE ATENCIÓN
        abre el producto en el detalle (replaceState, como la tira del
        navegador); el botón Agregar mete a la lista sin abrir el detalle. */
     function etiquetaCompatibilidad(p) {
-      if (p.cat === "fundas" || p.cat === "transparente") { const ms = (p.modelos && p.modelos.length) ? p.modelos : (p.model ? [p.model] : []); const disp = ms.map(m => (p.brand && m.toLowerCase().startsWith(p.brand.toLowerCase())) ? m : p.brand + " " + m); return disp.length ? disp.join(" · ") : ""; }
+      if (p.cat === "fundas") { const ms = (p.modelos && p.modelos.length) ? p.modelos : (p.model ? [p.model] : []); const disp = ms.map(m => (p.brand && m.toLowerCase().startsWith(p.brand.toLowerCase())) ? m : p.brand + " " + m); return disp.length ? disp.join(" · ") : ""; }
       if (p.cat === "audifonos") { return tipoAudifono(p) || ""; }
       return "";
     }
@@ -3719,7 +3719,7 @@ HORARIOS DE ATENCIÓN
       if (!sec || !grid) return;
       const actual = byCode[pmCode];
       const otros = [];
-      ["fundas", "transparente", "micas", "audifonos", "baterias", "servicios"].forEach(c => {
+      ["fundas", "micas", "audifonos", "baterias", "servicios"].forEach(c => {
         if (actual && c === actual.cat) return;
         /* visible ausente = visible: el puente público no trae el campo. */
         const visibles = PRODUCTS.filter(p => p.cat === c && p.visible !== 0 && p.visible !== "0" && p.code !== pmCode);
@@ -3734,7 +3734,7 @@ HORARIOS DE ATENCIÓN
          la categoría del producto actual ni el producto mismo. */
       if (otros.length < 4) {
         const ya = new Set(otros.map(p => p.code));
-        ["fundas", "transparente", "micas", "audifonos", "baterias", "servicios"].forEach(c => {
+        ["fundas", "micas", "audifonos", "baterias", "servicios"].forEach(c => {
           if (actual && c === actual.cat) return;
           PRODUCTS.filter(p => p.cat === c && p.visible !== 0 && p.visible !== "0" && p.code !== pmCode && !ya.has(p.code)).forEach(p => {
             if (otros.length < 4) { otros.push(p); ya.add(p.code); }
