@@ -133,7 +133,6 @@
       <select id="filter-cat">
         <option value="all">Todas las categorías</option>
         <option value="fundas">Fundas</option>
-        <option value="transparente">Transparente</option>
         <option value="micas">Micas de Protección</option>
         <option value="audifonos">Audífonos</option>
         <option value="baterias">Baterías</option>
@@ -197,7 +196,6 @@
           <label for="f-cat">Categoría *</label>
           <select id="f-cat">
             <option value="fundas">Fundas</option>
-            <option value="transparente">Transparente</option>
             <option value="micas">Micas de Protección</option>
             <option value="audifonos">Audífonos</option>
             <option value="baterias">Baterías</option>
@@ -316,7 +314,7 @@
    (pc1, pc2, pc4, pc5) no sirven aquí. */
 var BRIDGE = 'https://script.google.com/macros/s/AKfycbxaLju4YnKKt5C55CTo4B4N01A0WacpsdVKw_QcWmu0D7GJjqYxNud2NaihwrVeDUjInw/exec';
 var TOKEN_KEY = 'pinkcase-admin-token';
-var CAT_LABELS = { fundas: 'Fundas', micas: 'Micas de Protección', audifonos: 'Audífonos', baterias: 'Baterías', servicios: 'Servicios y Más', transparente: 'Transparente' };
+var CAT_LABELS = { fundas: 'Fundas', micas: 'Micas de Protección', audifonos: 'Audífonos', baterias: 'Baterías', servicios: 'Servicios y Más' };
 var productos = [];
 var editingCode = null;
 var currentImg = '';
@@ -574,15 +572,15 @@ function openEditor(code) {
 }
 
 /* Los campos de filtros solo se muestran en su categoría: material, dama,
-   nuevo y caballero en fundas y transparente; tipo en audífonos; compat en micas. Los
+   nuevo y caballero en fundas; tipo en audífonos; compat en micas. Los
    textos de materiales también (con su título arriba de cada texto):
    cada bloque lleva su etiqueta según la categoría (servicios no tiene
    sección y baterías solo tiene 2 bloques). */
-var MAT_ETIQUETAS = { fundas: ['Fijación', 'Textura', 'Cámara'], transparente: ['Fijación', 'Textura', 'Cámara'], micas: ['Protección', 'Instalación', 'Cambio'], audifonos: ['Bluetooth', 'Modelo', 'Batería'], baterias: ['Capacidad', 'Cables', ''], servicios: ['', '', ''] };
+var MAT_ETIQUETAS = { fundas: ['Fijación', 'Textura', 'Cámara'], micas: ['Protección', 'Instalación', 'Cambio'], audifonos: ['Bluetooth', 'Modelo', 'Batería'], baterias: ['Capacidad', 'Cables', ''], servicios: ['', '', ''] };
 function updateFilterFields() {
   var cat = $('f-cat').value;
-  $('field-material').classList.toggle('hidden', cat !== 'fundas' && cat !== 'transparente');
-  $('row-dama-nuevo').classList.toggle('hidden', cat !== 'fundas' && cat !== 'transparente');
+  $('field-material').classList.toggle('hidden', cat !== 'fundas');
+  $('row-dama-nuevo').classList.toggle('hidden', cat !== 'fundas');
   $('field-tipo').classList.toggle('hidden', cat !== 'audifonos');
   $('field-compat').classList.toggle('hidden', cat !== 'micas');
   var etq = MAT_ETIQUETAS[cat] || ['', '', ''];
@@ -719,11 +717,11 @@ function saveProduct() {
       name: name, line: $('f-line').value.trim(), sub: $('f-sub').value.trim(),
       cat: cat, brand: $('f-brand').value.trim(), model: $('f-model').value.trim(),
       modelos: $('f-modelos').value.trim(), price: price, img: imgUrl,
-      material: (cat === 'fundas' || cat === 'transparente') ? $('f-material').value.trim() : '',
+      material: cat === 'fundas' ? $('f-material').value.trim() : '',
       tipo: cat === 'audifonos' ? $('f-tipo').value : '',
-      dama: (cat === 'fundas' || cat === 'transparente') && $('f-dama').checked ? 1 : 0,
-      nuevo: (cat === 'fundas' || cat === 'transparente') && $('f-nuevo').checked ? 1 : 0,
-      caballero: (cat === 'fundas' || cat === 'transparente') && $('f-caballero').checked ? 1 : 0,
+      dama: cat === 'fundas' && $('f-dama').checked ? 1 : 0,
+      nuevo: cat === 'fundas' && $('f-nuevo').checked ? 1 : 0,
+      caballero: cat === 'fundas' && $('f-caballero').checked ? 1 : 0,
       compat: cat === 'micas' ? $('f-compat').value.trim() : '',
       recomendado: $('f-recomendado').checked ? 1 : 0,
       mat1: (MAT_ETIQUETAS[cat] || [])[0] ? $('f-mat1').value.trim() : '',
