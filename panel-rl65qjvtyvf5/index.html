@@ -280,6 +280,7 @@
         <label class="check-row"><input id="f-dama" type="checkbox"/> Diseño para dama</label>
         <label class="check-row"><input id="f-nuevo" type="checkbox"/> Producto nuevo</label>
         <label class="check-row"><input id="f-caballero" type="checkbox"/> Diseño para caballero</label>
+        <label class="check-row"><input id="f-magsafe" type="checkbox"/> Con aro MagSafe</label>
       </div>
       <div class="field" id="field-compat">
         <label for="f-compat">Nota de compatibilidad (micas)</label>
@@ -529,7 +530,7 @@ function imgUrl(u) {
 function toggleVisible(code) {
   var p = productos.filter(function (x) { return x.code === code; })[0];
   if (!p) return;
-  var payload = { action: 'guardarProducto', token: token(), code: p.code, name: p.name, line: p.line || '', sub: p.sub || '', cat: p.cat, brand: p.brand || '', model: p.model || '', modelos: (p.modelos || []).join(','), price: p.price, img: p.img, material: p.material || '', tipo: p.tipo || '', dama: Number(p.dama) ? 1 : 0, nuevo: Number(p.nuevo) ? 1 : 0, recomendado: Number(p.recomendado) ? 1 : 0, mat1: p.mat1 || '', mat2: p.mat2 || '', mat3: p.mat3 || '', caballero: Number(p.caballero) ? 1 : 0, compat: p.compat || '', anterior: (p.anterior === '' || p.anterior == null) ? '' : Number(p.anterior), rebaja: Number(p.rebaja) ? 1 : ((p.rebaja === '' || p.rebaja == null) ? '' : 0), tit1: p.tit1 || '', tit2: p.tit2 || '', tit3: p.tit3 || '', visible: p.visible ? 0 : 1 };
+  var payload = { action: 'guardarProducto', token: token(), code: p.code, name: p.name, line: p.line || '', sub: p.sub || '', cat: p.cat, brand: p.brand || '', model: p.model || '', modelos: (p.modelos || []).join(','), price: p.price, img: p.img, imgs: (p.imgs && p.imgs.length ? p.imgs : [p.img]), material: p.material || '', tipo: p.tipo || '', dama: Number(p.dama) ? 1 : 0, nuevo: Number(p.nuevo) ? 1 : 0, recomendado: Number(p.recomendado) ? 1 : 0, mat1: p.mat1 || '', mat2: p.mat2 || '', mat3: p.mat3 || '', caballero: Number(p.caballero) ? 1 : 0, magsafe: (p.magsafe === '' || p.magsafe == null) ? '' : (Number(p.magsafe) ? 1 : 0), compat: p.compat || '', anterior: (p.anterior === '' || p.anterior == null) ? '' : Number(p.anterior), rebaja: Number(p.rebaja) ? 1 : ((p.rebaja === '' || p.rebaja == null) ? '' : 0), tit1: p.tit1 || '', tit2: p.tit2 || '', tit3: p.tit3 || '', visible: p.visible ? 0 : 1 };
   remotePost(payload).then(function (res) {
     if (!res || !res.ok) { toast(errText(res && res.error ? res.error : 'sin_respuesta'), true); return; }
     p.visible = !p.visible;
@@ -566,7 +567,7 @@ function openEditor(code) {
     $('editor-code').textContent = 'El código se genera solo del nombre al guardar.';
     $('f-name').value = ''; $('f-line').value = ''; $('f-sub').value = '';
     $('f-cat').value = 'fundas'; $('f-price').value = ''; $('f-brand').value = '';
-    $('f-model').value = ''; $('f-modelos').value = ''; $('f-material').value = ''; $('f-tipo').value = ''; $('f-dama').checked = false; $('f-nuevo').checked = false; $('f-caballero').checked = false; $('f-recomendado').checked = false; $('f-mat1').value = ''; $('f-mat2').value = ''; $('f-mat3').value = ''; $('f-compat').value = ''; $('f-anterior').value = ''; $('f-rebaja').checked = true; $('f-tit1').value = ''; $('f-tit2').value = ''; $('f-tit3').value = ''; $('f-visible').checked = true;
+    $('f-model').value = ''; $('f-modelos').value = ''; $('f-material').value = ''; $('f-tipo').value = ''; $('f-dama').checked = false; $('f-nuevo').checked = false; $('f-caballero').checked = false; $('f-magsafe').checked = false; $('f-recomendado').checked = false; $('f-mat1').value = ''; $('f-mat2').value = ''; $('f-mat3').value = ''; $('f-compat').value = ''; $('f-anterior').value = ''; $('f-rebaja').checked = true; $('f-tit1').value = ''; $('f-tit2').value = ''; $('f-tit3').value = ''; $('f-visible').checked = true;
     currentImg = '';
     $('photo-preview').src = '';
     extraFotos = []; renderExtras();
@@ -578,7 +579,7 @@ function openEditor(code) {
     $('editor-code').textContent = 'Código: ' + p.code;
     $('f-name').value = p.name; $('f-line').value = p.line || ''; $('f-sub').value = p.sub || '';
     $('f-cat').value = p.cat; $('f-price').value = p.price; $('f-brand').value = p.brand || '';
-    $('f-model').value = p.model || ''; $('f-modelos').value = (p.modelos || []).join(', '); $('f-material').value = p.material || ''; $('f-tipo').value = p.tipo || ''; $('f-dama').checked = !!Number(p.dama); $('f-nuevo').checked = !!Number(p.nuevo); $('f-caballero').checked = !!Number(p.caballero); $('f-recomendado').checked = !!Number(p.recomendado); $('f-mat1').value = p.mat1 || ''; $('f-mat2').value = p.mat2 || ''; $('f-mat3').value = p.mat3 || ''; $('f-compat').value = p.compat || ''; $('f-anterior').value = (p.anterior === '' || p.anterior == null) ? '' : p.anterior; $('f-rebaja').checked = !(p.rebaja === 0 || p.rebaja === '0'); $('f-tit1').value = p.tit1 || ''; $('f-tit2').value = p.tit2 || ''; $('f-tit3').value = p.tit3 || '';
+    $('f-model').value = p.model || ''; $('f-modelos').value = (p.modelos || []).join(', '); $('f-material').value = p.material || ''; $('f-tipo').value = p.tipo || ''; $('f-dama').checked = !!Number(p.dama); $('f-nuevo').checked = !!Number(p.nuevo); $('f-caballero').checked = !!Number(p.caballero); $('f-magsafe').checked = !!Number(p.magsafe); $('f-recomendado').checked = !!Number(p.recomendado); $('f-mat1').value = p.mat1 || ''; $('f-mat2').value = p.mat2 || ''; $('f-mat3').value = p.mat3 || ''; $('f-compat').value = p.compat || ''; $('f-anterior').value = (p.anterior === '' || p.anterior == null) ? '' : p.anterior; $('f-rebaja').checked = !(p.rebaja === 0 || p.rebaja === '0'); $('f-tit1').value = p.tit1 || ''; $('f-tit2').value = p.tit2 || ''; $('f-tit3').value = p.tit3 || '';
     $('f-visible').checked = !!p.visible;
     currentImg = p.img || '';
     $('photo-preview').src = imgUrl(currentImg);
@@ -769,6 +770,7 @@ function saveProduct() {
       dama: cat === 'fundas' && $('f-dama').checked ? 1 : 0,
       nuevo: cat === 'fundas' && $('f-nuevo').checked ? 1 : 0,
       caballero: cat === 'fundas' && $('f-caballero').checked ? 1 : 0,
+      magsafe: cat === 'fundas' && $('f-magsafe').checked ? 1 : 0,
       compat: cat === 'micas' ? $('f-compat').value.trim() : '',
       recomendado: $('f-recomendado').checked ? 1 : 0,
       mat1: (MAT_ETIQUETAS[cat] || [])[0] ? $('f-mat1').value.trim() : '',
