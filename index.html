@@ -4067,10 +4067,11 @@ HORARIOS DE ATENCIÓN
       if (fuenteMat.includes("espejo")) et.add("espejo");
       if (fuenteMat.includes("mate")) et.add("mate");
       if (mat && !et.has("transparente") && !et.has("piel") && !et.has("espejo") && !et.has("mate")) et.add(mat);
-      /* Aro MagSafe: se infiere del nombre (no hay campo real para
-         fundas); también vale si el campo tipo lo menciona. */
+      /* Aro MagSafe: el campo real si existe; si no, se infiere del
+         nombre o del campo tipo (respaldo para productos viejos). */
       const tipo = (p.tipo === undefined || p.tipo === null) ? "" : normText(p.tipo);
-      if (t.includes("magsafe") || t.includes("magnetico") || t.includes("magnetica") || tipo.includes("magsafe") || tipo.includes("magnetico") || tipo.includes("magnetica")) et.add("magsafe");
+      const mag = campoSi(p, "magsafe");
+      if (mag === null ? (t.includes("magsafe") || t.includes("magnetico") || t.includes("magnetica") || tipo.includes("magsafe") || tipo.includes("magnetico") || tipo.includes("magnetica")) : mag) et.add("magsafe");
       /* Dama y nuevo: el campo real si existe; si no, se infieren. */
       const dama = campoSi(p, "dama");
       if (dama === null ? (t.includes("flor") || t.includes("rosas") || t.includes("rosita") || t.includes("coraz")) : dama) et.add("dama");
