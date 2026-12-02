@@ -65,6 +65,12 @@
   .photo-box img { width: 110px; height: 110px; object-fit: cover; border-radius: 14px; border: 1px solid rgba(255,255,255,.2); background: #2b2b2e; flex-shrink: 0; }
   .photo-box .photo-actions { display: flex; flex-direction: column; gap: 8px; }
   .photo-box .photo-note { color: rgba(255,255,255,.6); font-size: 12px; line-height: 1.5; }
+  /* Galería v21: fotos extra (máximo 3: principal + 3 = 4 por producto). */
+  .extras-box { margin-top: 12px; }
+  .extras-fotos { display: flex; gap: 10px; flex-wrap: wrap; }
+  .extra-mini { position: relative; width: 72px; height: 72px; flex-shrink: 0; }
+  .extra-mini img { width: 72px; height: 72px; object-fit: cover; border-radius: 10px; border: 1px solid rgba(255,255,255,.2); background: #2b2b2e; }
+  .extra-quitar { position: absolute; top: -7px; right: -7px; width: 22px; height: 22px; border-radius: 50%; border: 1px solid rgba(255,255,255,.25); background: #1c1c1f; color: #fff; font-size: 13px; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; }
   /* ---------- Recorte de foto ---------- */
   .crop-box { margin-top: 16px; }
   .crop-view { position: relative; width: 100%; max-width: 340px; aspect-ratio: 1 / 1; margin: 0 auto; overflow: hidden; border-radius: 14px; border: 1px solid rgba(255,255,255,.2); background: #111; touch-action: none; cursor: grab; }
@@ -172,6 +178,14 @@
           <button class="btn btn-ghost btn-sm" id="btn-photo" type="button">Elegir foto</button>
           <input id="photo-input" type="file" accept="image/*" class="hidden"/>
           <p class="photo-note">Puedes tomarla con la cámara o elegirla de la galería. Después la acomodas en el cuadro y se comprime sola antes de subirla.</p>
+        </div>
+      </div>
+      <div class="extras-box" id="extras-box">
+        <div class="extras-fotos" id="extras-fotos"></div>
+        <div class="photo-actions" style="margin-top:10px">
+          <button class="btn btn-ghost btn-sm" id="btn-extra" type="button">＋ Agregar otra foto</button>
+          <input id="photo-input-extra" type="file" accept="image/*" class="hidden"/>
+          <p class="photo-note">Hasta 4 fotos por producto. La primera es la principal; las demás se ven con las flechas dentro de la foto en la tienda.</p>
         </div>
       </div>
       <div class="crop-box hidden" id="crop-box">
@@ -319,6 +333,8 @@ var productos = [];
 var editingCode = null;
 var currentImg = '';
 var newPhotoData = '';
+var extraFotos = [];   /* {kind:'url'|'data', value} — galería v21 */
+var cropTarget = 'main'; /* 'main' o 'extra': a dónde va el recorte */
 
 function $(id) { return document.getElementById(id); }
 function token() { return sessionStorage.getItem(TOKEN_KEY) || ''; }
@@ -553,6 +569,7 @@ function openEditor(code) {
     $('f-model').value = ''; $('f-modelos').value = ''; $('f-material').value = ''; $('f-tipo').value = ''; $('f-dama').checked = false; $('f-nuevo').checked = false; $('f-caballero').checked = false; $('f-recomendado').checked = false; $('f-mat1').value = ''; $('f-mat2').value = ''; $('f-mat3').value = ''; $('f-compat').value = ''; $('f-anterior').value = ''; $('f-rebaja').checked = true; $('f-tit1').value = ''; $('f-tit2').value = ''; $('f-tit3').value = ''; $('f-visible').checked = true;
     currentImg = '';
     $('photo-preview').src = '';
+    extraFotos = []; renderExtras();
     $('btn-delete').classList.add('hidden');
   } else {
     var p = productos.filter(function (x) { return x.code === code; })[0];
@@ -565,6 +582,8 @@ function openEditor(code) {
     $('f-visible').checked = !!p.visible;
     currentImg = p.img || '';
     $('photo-preview').src = imgUrl(currentImg);
+    extraFotos = (p.imgs || []).slice(1).map(function (u) { return { kind: 'url', value: u }; });
+    renderExtras();
     $('btn-delete').classList.remove('hidden');
   }
   updateFilterFields();
@@ -636,7 +655,8 @@ function cropRender() {
   img.style.top = Math.round(v / 2 - cropCy * s) + 'px';
 }
 
-function openCrop(file) {
+function openCrop(file, target) {
+  cropTarget = target || 'main';
   if (cropUrl) URL.revokeObjectURL(cropUrl);
   cropUrl = URL.createObjectURL(file);
   /* Mientras el recorte está abierto no se puede guardar: si se guardara
@@ -669,6 +689,7 @@ function closeCrop() {
   $('crop-box').classList.add('hidden');
   $('photo-box').classList.remove('hidden');
   $('photo-input').value = '';
+  $('photo-input-extra').value = '';
   $('btn-save').disabled = false;
   $('btn-save').textContent = 'Guardar producto';
 }
@@ -684,16 +705,41 @@ function applyCrop() {
   var c = document.createElement('canvas');
   c.width = out; c.height = out;
   c.getContext('2d').drawImage(cropImg, sx, sy, side, side, 0, 0, out, out);
-  newPhotoData = c.toDataURL('image/jpeg', 0.82);
-  $('photo-preview').src = newPhotoData;
+  var data = c.toDataURL('image/jpeg', 0.82);
+  if (cropTarget === 'extra') {
+    extraFotos.push({ kind: 'data', value: data });
+    renderExtras();
+  } else {
+    newPhotoData = data;
+    $('photo-preview').src = newPhotoData;
+  }
   closeCrop();
 }
 
+/* Galería v21: pinta las miniaturas extra y esconde el botón al
+   llegar a 3 (principal + 3 = 4 fotos por producto). */
+function renderExtras() {
+  var box = $('extras-fotos');
+  if (!box) return;
+  box.innerHTML = extraFotos.map(function (e, i) {
+    return '<span class="extra-mini"><img src="' + esc(e.value) + '" alt="Foto extra ' + (i + 2) + '"/>' +
+      '<button type="button" class="extra-quitar" onclick="quitarExtra(' + i + ')" aria-label="Quitar foto extra">×</button></span>';
+  }).join('');
+  $('btn-extra').style.display = extraFotos.length >= 3 ? 'none' : '';
+}
+function quitarExtra(i) { extraFotos.splice(i, 1); renderExtras(); }
+
 $('btn-photo').addEventListener('click', function () { $('photo-input').click(); });
+$('btn-extra').addEventListener('click', function () { $('photo-input-extra').click(); });
+$('photo-input-extra').addEventListener('change', function () {
+  var f = $('photo-input-extra').files && $('photo-input-extra').files[0];
+  if (!f) return;
+  openCrop(f, 'extra');
+});
 $('photo-input').addEventListener('change', function () {
   var f = $('photo-input').files && $('photo-input').files[0];
   if (!f) return;
-  openCrop(f);
+  openCrop(f, 'main');
 });
 
 function saveProduct() {
@@ -711,12 +757,13 @@ function saveProduct() {
   var btn = $('btn-save');
   btn.disabled = true; btn.textContent = 'Guardando…';
 
-  function finish(imgUrl) {
+  function finish(imgUrl, imgs) {
     var payload = {
       action: 'guardarProducto', token: token(), code: code,
       name: name, line: $('f-line').value.trim(), sub: $('f-sub').value.trim(),
       cat: cat, brand: $('f-brand').value.trim(), model: $('f-model').value.trim(),
       modelos: $('f-modelos').value.trim(), price: price, img: imgUrl,
+      imgs: (imgs && imgs.length ? imgs : [imgUrl]),
       material: cat === 'fundas' ? $('f-material').value.trim() : '',
       tipo: cat === 'audifonos' ? $('f-tipo').value : '',
       dama: cat === 'fundas' && $('f-dama').checked ? 1 : 0,
@@ -750,6 +797,30 @@ function saveProduct() {
     });
   }
 
+  /* Galería v21: las fotos extra se suben en orden tras la principal
+     y se mandan como imgs. Al editar sin cambiar fotos, las que ya
+     existen se mandan tal cual para no borrarlas. */
+  function subirExtra(i, lista, done) {
+    if (i >= extraFotos.length) { done(lista); return; }
+    var e = extraFotos[i];
+    if (e.kind === 'url') { lista.push(e.value); subirExtra(i + 1, lista, done); return; }
+    remotePost({ action: 'subirFoto', token: token(), code: code, foto: e.value }, 30000).then(function (res) {
+      if (!res || !res.ok) {
+        btn.disabled = false; btn.textContent = 'Guardar producto';
+        if (res && res.error === 'unauthorized') { doLogout(); toast('Tu sesión expiró. Vuelve a entrar.', true); return; }
+        $('editor-error').textContent = errText(res && res.error ? res.error : 'sin_respuesta');
+        return;
+      }
+      lista.push(res.url); subirExtra(i + 1, lista, done);
+    }).catch(function () {
+      btn.disabled = false; btn.textContent = 'Guardar producto';
+      $('editor-error').textContent = 'No se pudo subir la foto. Revisa tu internet.';
+    });
+  }
+  function guardarConFotos(mainUrl) {
+    btn.textContent = extraFotos.length ? 'Subiendo fotos…' : 'Guardando…';
+    subirExtra(0, [mainUrl], function (lista) { finish(mainUrl, lista); });
+  }
   if (newPhotoData) {
     btn.textContent = 'Subiendo foto…';
     remotePost({ action: 'subirFoto', token: token(), code: code, foto: newPhotoData }, 30000).then(function (res) {
@@ -759,13 +830,13 @@ function saveProduct() {
         $('editor-error').textContent = errText(res && res.error ? res.error : 'sin_respuesta');
         return;
       }
-      finish(res.url);
+      guardarConFotos(res.url);
     }).catch(function () {
       btn.disabled = false; btn.textContent = 'Guardar producto';
       $('editor-error').textContent = 'No se pudo subir la foto. Revisa tu internet.';
     });
   } else {
-    finish(currentImg);
+    guardarConFotos(currentImg);
   }
 }
 
