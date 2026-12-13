@@ -3016,6 +3016,7 @@ HORARIOS DE ATENCIÓN
        hidrogel privacidad $150→$250. */
     const ANTERIORES = {
       baterias: { 299: 450, 349: 520, 449: 670 },
+      cargadores: { 100: 150 },
       servicios: { 30: 45, 50: 75, 350: 520, 499: 750, 599: 900, 700: 1050 }
     };
     const ANTERIORES_MICAS = {
@@ -3070,7 +3071,7 @@ HORARIOS DE ATENCIÓN
 
 
     /* ---------- Catálogo ---------- */
-    const CATS = [["all", "Ver todo"], ["fundas", "Fundas"], ["micas", "Micas"], ["audifonos", "Audífonos"], ["baterias", "Baterías"], ["servicios", "Servicios y más"]];
+    const CATS = [["all", "Ver todo"], ["fundas", "Fundas"], ["micas", "Micas"], ["audifonos", "Audífonos"], ["baterias", "Baterías"], ["cargadores", "Cargadores"], ["servicios", "Servicios y más"]];
     let activeCat = "all";
 
     function renderFilters() {
@@ -3718,6 +3719,13 @@ HORARIOS DE ATENCIÓN
         else if (sub || mat[1]) b.push({ t: tit[1] || "Magnética", x: mat[1] || sub });
         return b;
       }
+      if (p.cat === "cargadores") {
+        const b = [];
+        b.push({ t: tit[0] || "Carga", x: mat[0] || sub || "Carga para tu celular." });
+        if (mat[1]) b.push({ t: tit[1] || "Cable", x: mat[1] });
+        if (mat[2]) b.push({ t: tit[2] || "Modelo", x: mat[2] });
+        return b;
+      }
       return [];
     }
     function pintarMateriales(p) {
@@ -3752,7 +3760,7 @@ HORARIOS DE ATENCIÓN
       if (!sec || !grid) return;
       const actual = byCode[pmCode];
       const otros = [];
-      ["fundas", "micas", "audifonos", "baterias", "servicios"].forEach(c => {
+      ["fundas", "micas", "audifonos", "baterias", "cargadores", "servicios"].forEach(c => {
         if (actual && c === actual.cat) return;
         /* visible ausente = visible: el puente público no trae el campo. */
         const visibles = PRODUCTS.filter(p => p.cat === c && p.visible !== 0 && p.visible !== "0" && p.code !== pmCode);
@@ -3767,7 +3775,7 @@ HORARIOS DE ATENCIÓN
          la categoría del producto actual ni el producto mismo. */
       if (otros.length < 4) {
         const ya = new Set(otros.map(p => p.code));
-        ["fundas", "micas", "audifonos", "baterias", "servicios"].forEach(c => {
+        ["fundas", "micas", "audifonos", "baterias", "cargadores", "servicios"].forEach(c => {
           if (actual && c === actual.cat) return;
           PRODUCTS.filter(p => p.cat === c && p.visible !== 0 && p.visible !== "0" && p.code !== pmCode && !ya.has(p.code)).forEach(p => {
             if (otros.length < 4) { otros.push(p); ya.add(p.code); }
@@ -4491,12 +4499,7 @@ HORARIOS DE ATENCIÓN
     }
     function cartGoTo(dest) {
       closeCart();
-      if (dest === "cargadores") {
-        const input = document.getElementById("catalog-search");
-        if (input) { input.value = "cargador"; applySearch(); }
-      } else {
-        filterCatalog(dest);
-      }
+      filterCatalog(dest);
       document.getElementById("catalogo")?.scrollIntoView({ behavior: "smooth" });
     }
     let cartCloseTimer = null;
