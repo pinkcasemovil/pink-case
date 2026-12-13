@@ -142,6 +142,7 @@
         <option value="micas">Micas de Protección</option>
         <option value="audifonos">Audífonos</option>
         <option value="baterias">Baterías</option>
+        <option value="cargadores">Cargadores</option>
         <option value="servicios">Servicios y Más</option>
       </select>
       <button class="btn btn-new" id="btn-new" type="button">＋ Nuevo producto</button>
@@ -213,6 +214,7 @@
             <option value="micas">Micas de Protección</option>
             <option value="audifonos">Audífonos</option>
             <option value="baterias">Baterías</option>
+            <option value="cargadores">Cargadores</option>
             <option value="servicios">Servicios y Más</option>
           </select>
         </div>
@@ -329,7 +331,7 @@
    (pc1, pc2, pc4, pc5) no sirven aquí. */
 var BRIDGE = 'https://script.google.com/macros/s/AKfycbxaLju4YnKKt5C55CTo4B4N01A0WacpsdVKw_QcWmu0D7GJjqYxNud2NaihwrVeDUjInw/exec';
 var TOKEN_KEY = 'pinkcase-admin-token';
-var CAT_LABELS = { fundas: 'Fundas', micas: 'Micas de Protección', audifonos: 'Audífonos', baterias: 'Baterías', servicios: 'Servicios y Más' };
+var CAT_LABELS = { fundas: 'Fundas', micas: 'Micas de Protección', audifonos: 'Audífonos', baterias: 'Baterías', cargadores: 'Cargadores', servicios: 'Servicios y Más' };
 var productos = [];
 var editingCode = null;
 var currentImg = '';
@@ -596,7 +598,7 @@ function openEditor(code) {
    textos de materiales también (con su título arriba de cada texto):
    cada bloque lleva su etiqueta según la categoría (servicios no tiene
    sección y baterías solo tiene 2 bloques). */
-var MAT_ETIQUETAS = { fundas: ['Fijación', 'Textura', 'Cámara'], micas: ['Protección', 'Instalación', 'Cambio'], audifonos: ['Bluetooth', 'Modelo', 'Batería'], baterias: ['Capacidad', 'Cables', ''], servicios: ['', '', ''] };
+var MAT_ETIQUETAS = { fundas: ['Fijación', 'Textura', 'Cámara'], micas: ['Protección', 'Instalación', 'Cambio'], audifonos: ['Bluetooth', 'Modelo', 'Batería'], baterias: ['Capacidad', 'Cables', ''], cargadores: ['Carga', 'Cable', 'Modelo'], servicios: ['', '', ''] };
 function updateFilterFields() {
   var cat = $('f-cat').value;
   $('field-material').classList.toggle('hidden', cat !== 'fundas');
