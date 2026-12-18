@@ -1375,7 +1375,6 @@
 @media(min-width:1024px){.tc-stage-col{position:sticky;top:6rem}}
 .tc-stage{position:relative;perspective:1100px}
 .tc-stage-marco{position:relative;aspect-ratio:1/1;width:100%;overflow:hidden;border-radius:1rem;border:1px solid rgba(255,255,255,.09);background:#0D0B10;box-shadow:0 24px 80px -24px rgba(0,0,0,.85);transition:transform .3s ease-out;transform-style:preserve-3d}
-.tc-stage-brillo{pointer-events:none;position:absolute;top:-6rem;left:50%;height:18rem;width:18rem;transform:translateX(-50%);border-radius:9999px;background:rgba(232,67,147,.14);filter:blur(48px)}
 .tc-stage-spot{pointer-events:none;position:absolute;inset:0;z-index:10;opacity:0;transition:opacity .2s}
 .tc-stage:hover .tc-stage-spot{opacity:1}
 .tc-stage-btn{position:relative;display:block;height:100%;width:100%;cursor:zoom-in;background:none;border:none;padding:0}
@@ -1399,6 +1398,7 @@
 .tc-foto-ant{left:.75rem}
 .tc-foto-sig{right:.75rem}
 .tc-foto-cont{position:absolute;top:.75rem;right:.75rem;z-index:30;font-family:'JetBrains Mono',monospace;font-size:.75rem;font-variant-numeric:tabular-nums;color:#D8CEDF;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.1);border-radius:.5rem;padding:.25rem .5rem}
+.tc-foto-puntos{position:absolute;left:50%;bottom:.875rem;transform:translateX(-50%);z-index:30;display:flex;gap:.375rem;pointer-events:none}.tc-foto-punto{width:.4375rem;height:.4375rem;border-radius:9999px;background:rgba(255,255,255,.35);transition:all .2s}.tc-foto-punto.activo{background:#fff;width:1.125rem}.tc-stage-marco{touch-action:pan-y}
 .tc-dock-minis{display:flex;align-items:center;justify-content:center;gap:.625rem;overflow-x:auto;padding:.25rem 0;scrollbar-width:none}
 .tc-dock-minis::-webkit-scrollbar{display:none}
 .tc-dock-mini{position:relative;height:4rem;width:4rem;flex-shrink:0;overflow:hidden;border-radius:.75rem;background:#100D14;cursor:pointer;padding:0;border:none}
@@ -1621,8 +1621,8 @@
 @media (min-width:640px){.tc-rec-ver-todo{align-self:auto}}
 .tc-rec-ver-todo:hover{color:#fff}
 .tc-rec-ver-todo svg{width:.875rem;height:.875rem;color:#F472B6}
-.tc-rec-grid{display:grid;grid-template-columns:1fr;gap:1.25rem;margin-top:1.75rem}
-@media (min-width:640px){.tc-rec-grid{grid-template-columns:repeat(2,1fr)}}
+.tc-rec-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:.75rem;margin-top:1.75rem}
+@media (min-width:640px){.tc-rec-grid{grid-template-columns:repeat(2,1fr);gap:1.25rem}}
 @media (min-width:1024px){.tc-rec-grid{grid-template-columns:repeat(4,1fr)}}
 .tc-rec{display:flex;flex-direction:column;overflow:hidden;border-radius:1rem;border:1px solid rgba(255,255,255,.08);background:#0D0A10;cursor:pointer;transition:all .3s}
 .tc-rec:hover{transform:translateY(-2px);border-color:rgba(255,255,255,.2)}
@@ -1650,6 +1650,7 @@
 .tc-rec-btn .material-symbols-outlined{font-size:14px;color:#F472B6}
 .tc-rec-btn.tc-rec-en-lista{border-color:rgba(52,211,153,.6);background:rgba(16,185,129,.2);color:#a7f3d0}
 .tc-rec-btn.tc-rec-en-lista .material-symbols-outlined{color:#6ee7b7}
+@media (max-width:639px){.tc-rec-cuerpo{padding:.75rem}.tc-rec-nombre{font-size:.875rem}.tc-rec-btn{padding:.5rem .375rem;font-size:.6875rem}.tc-rec-tachado{font-size:1rem}.tc-rec-precios{flex-wrap:wrap}.tc-rec-fila{flex-direction:column;align-items:flex-start;gap:.125rem}}
 </style>
 <style id="tc-zoom-grande">
 /* Zoom grande (2026-11-25, opción A elegida por Axel): el panel pasa de
@@ -3452,6 +3453,8 @@ HORARIOS DE ATENCIÓN
       const cont = document.getElementById("tc-foto-cont");
       cont.style.display = multi ? "" : "none";
       cont.textContent = (tcFotoIdx + 1) + " / " + fotos.length;
+      const puntos = document.getElementById("tc-foto-puntos");
+      if (puntos) puntos.innerHTML = multi ? fotos.map((f, i) => `<span class="tc-foto-punto${i === tcFotoIdx ? " activo" : ""}"></span>`).join("") : "";
     }
     function tcFotoCambiar(d) {
       const p = byCode[pmCode]; if (!p) return;
@@ -3460,6 +3463,27 @@ HORARIOS DE ATENCIÓN
       document.getElementById("tc-img").src = fotos[tcFotoIdx];
       tcPintarFotos();
       if (!document.getElementById("tc-zoom").classList.contains("hidden")) tcActualizarZoom();
+    }
+    /* Deslizar en teléfono para cambiar de foto (pedido de Axel
+       2026-12-18): gesto horizontal sobre la foto grande; los
+       puntos de abajo indican que hay más fotos. */
+    let tcTouchX = null, tcTouchY = null, tcDeslizo = false;
+    function tcFotoTouchStart(ev) {
+      const t = ev.changedTouches && ev.changedTouches[0];
+      if (!t) return;
+      tcTouchX = t.clientX; tcTouchY = t.clientY;
+    }
+    function tcFotoTouchEnd(ev) {
+      const t = ev.changedTouches && ev.changedTouches[0];
+      if (!t || tcTouchX === null) return;
+      const dx = t.clientX - tcTouchX, dy = t.clientY - tcTouchY;
+      tcTouchX = null; tcTouchY = null;
+      if (Math.abs(dx) >= 40 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+        tcDeslizo = true;
+        setTimeout(() => { tcDeslizo = false; }, 350);
+        tcStageSalir();
+        tcFotoCambiar(dx < 0 ? 1 : -1);
+      }
     }
     function tcNavAnterior() { if (!navLista || navLista.length < 2) return; const i = navIndice(); if (i < 0) return; irAProductoEnDetalle(navLista[(i - 1 + navLista.length) % navLista.length].code); }
     function tcNavSiguiente() { if (!navLista || navLista.length < 2) return; const i = navIndice(); if (i < 0) return; irAProductoEnDetalle(navLista[(i + 1) % navLista.length].code); }
@@ -3561,13 +3585,13 @@ HORARIOS DE ATENCIÓN
       const r = stage.getBoundingClientRect();
       const px = (ev.clientX - r.left) / r.width, py = (ev.clientY - r.top) / r.height;
       marco.style.transform = `rotateX(${(0.5 - py) * 7}deg) rotateY(${(px - 0.5) * 7}deg)`;
-      if (spot) spot.style.background = `radial-gradient(420px circle at ${px * 100}% ${py * 100}%, rgba(232,67,147,0.14), rgba(255,255,255,0.04) 40%, transparent 72%)`;
+      if (spot) spot.style.background = `radial-gradient(420px circle at ${px * 100}% ${py * 100}%, rgba(255,255,255,0.10), rgba(255,255,255,0.03) 40%, transparent 72%)`;
     }
     function tcStageSalir() {
       const marco = document.getElementById("tc-stage-marco");
       if (marco) marco.style.transform = "";
     }
-    function tcAbrirZoom() { tcActualizarZoom(); document.getElementById("tc-zoom").classList.remove("hidden"); }
+    function tcAbrirZoom() { if (tcDeslizo) { tcDeslizo = false; return; } tcActualizarZoom(); document.getElementById("tc-zoom").classList.remove("hidden"); }
     function tcCerrarZoom() { tcZoomReset(); document.getElementById("tc-zoom").classList.add("hidden"); }
     let tcZoom2x = false;
     function tcZoomReset() { tcZoom2x = false; const f = document.querySelector(".tc-zoom-foto"); if (f) f.classList.remove("tc-z2"); const img = document.getElementById("tc-zoom-img"); if (img) img.style.transform = ""; }
@@ -4737,8 +4761,7 @@ HORARIOS DE ATENCIÓN
 <div class="tc-detalle-grid">
 <div class="tc-stage-col">
 <div class="tc-stage" id="tc-stage" onpointermove="tcStageMover(event)" onpointerleave="tcStageSalir()">
-<div class="tc-stage-marco" id="tc-stage-marco">
-<div class="tc-stage-brillo" aria-hidden="true"></div>
+<div class="tc-stage-marco" id="tc-stage-marco" ontouchstart="tcFotoTouchStart(event)" ontouchend="tcFotoTouchEnd(event)">
 <div class="tc-stage-spot" id="tc-stage-spot" aria-hidden="true"></div>
 <button type="button" class="tc-stage-btn" id="tc-stage-btn" onclick="tcAbrirZoom()">
 <img id="tc-img" alt=""/>
@@ -4748,6 +4771,7 @@ HORARIOS DE ATENCIÓN
 <button type="button" class="tc-foto-flecha tc-foto-ant" id="tc-foto-ant" onclick="tcFotoCambiar(-1)" aria-label="Foto anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
 <button type="button" class="tc-foto-flecha tc-foto-sig" id="tc-foto-sig" onclick="tcFotoCambiar(1)" aria-label="Foto siguiente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
 <span class="tc-foto-cont" id="tc-foto-cont" aria-hidden="true">1 / 1</span>
+<div class="tc-foto-puntos" id="tc-foto-puntos" aria-hidden="true"></div>
 </div>
 </div>
 <div class="tc-dock" id="tc-dock"></div>
