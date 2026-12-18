@@ -1399,6 +1399,11 @@
 .tc-foto-sig{right:.75rem}
 .tc-foto-cont{position:absolute;top:.75rem;right:.75rem;z-index:30;font-family:'JetBrains Mono',monospace;font-size:.75rem;font-variant-numeric:tabular-nums;color:#D8CEDF;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.1);border-radius:.5rem;padding:.25rem .5rem}
 .tc-foto-puntos{position:absolute;left:50%;bottom:.875rem;transform:translateX(-50%);z-index:30;display:flex;gap:.375rem;pointer-events:none}.tc-foto-punto{width:.4375rem;height:.4375rem;border-radius:9999px;background:rgba(255,255,255,.35);transition:all .2s}.tc-foto-punto.activo{background:#fff;width:1.125rem}.tc-stage-marco{touch-action:pan-y}
+.tc-tira{display:flex;height:100%;width:100%;transition:transform .34s cubic-bezier(.22,.61,.36,1);will-change:transform}
+.tc-tira.sin-anim{transition:none}
+.tc-slide{flex:0 0 100%;height:100%;overflow:hidden}
+.tc-slide img{-webkit-user-drag:none;user-select:none}
+.tc-zoom-foto{position:relative;touch-action:pan-y}
 .tc-dock-minis{display:flex;align-items:center;justify-content:center;gap:.625rem;overflow-x:auto;padding:.25rem 0;scrollbar-width:none}
 .tc-dock-minis::-webkit-scrollbar{display:none}
 .tc-dock-mini{position:relative;height:4rem;width:4rem;flex-shrink:0;overflow:hidden;border-radius:.75rem;background:#100D14;cursor:pointer;padding:0;border:none}
@@ -3323,7 +3328,9 @@ HORARIOS DE ATENCIÓN
       const ahorro = tieneDesc ? ant - p.price : 0;
       /* Foto del escenario + etiqueta. */
       tcFotoIdx = 0;
-      const img = document.getElementById("tc-img"); img.src = tcFotosDe(p)[0]; img.alt = p.name; tcPintarFotos();
+      tcMontarTira(document.getElementById("tc-tira"), tcFotosDe(p), p.name);
+      tcPosicionarTira(document.getElementById("tc-tira"), 0, false);
+      tcPintarFotos();
       document.getElementById("tc-stage-etiqueta").textContent = p.name;
       /* Miga y ceja: categoría · grupo (si lo tiene) · rebaja. */
       const g = grupoDeProducto(p);
@@ -3453,37 +3460,91 @@ HORARIOS DE ATENCIÓN
       const cont = document.getElementById("tc-foto-cont");
       cont.style.display = multi ? "" : "none";
       cont.textContent = (tcFotoIdx + 1) + " / " + fotos.length;
+      const puntosHtml = multi ? fotos.map((f, i) => `<span class="tc-foto-punto${i === tcFotoIdx ? " activo" : ""}"></span>`).join("") : "";
       const puntos = document.getElementById("tc-foto-puntos");
-      if (puntos) puntos.innerHTML = multi ? fotos.map((f, i) => `<span class="tc-foto-punto${i === tcFotoIdx ? " activo" : ""}"></span>`).join("") : "";
+      if (puntos) puntos.innerHTML = puntosHtml;
+      const puntosZoom = document.getElementById("tc-zoom-puntos");
+      if (puntosZoom) puntosZoom.innerHTML = puntosHtml;
     }
     function tcFotoCambiar(d) {
       const p = byCode[pmCode]; if (!p) return;
       const fotos = tcFotosDe(p); if (fotos.length < 2) return;
+      const antes = tcFotoIdx;
       tcFotoIdx = (tcFotoIdx + d + fotos.length) % fotos.length;
-      document.getElementById("tc-img").src = fotos[tcFotoIdx];
+      const salto = Math.abs(tcFotoIdx - antes) > 1;
+      tcPosicionarTira(document.getElementById("tc-tira"), tcFotoIdx, !salto);
+      tcPosicionarTira(document.getElementById("tc-zoom-tira"), tcFotoIdx, !salto);
       tcPintarFotos();
-      if (!document.getElementById("tc-zoom").classList.contains("hidden")) tcActualizarZoom();
     }
-    /* Deslizar en teléfono para cambiar de foto (pedido de Axel
-       2026-12-18): gesto horizontal sobre la foto grande; los
+    /* Galería deslizable tipo Facebook (pedido de Axel 2026-12-18):
+       las fotos van en una tira que sigue el dedo y se acomoda con
+       animación al soltar; igual en el detalle y en el zoom. Los
        puntos de abajo indican que hay más fotos. */
-    let tcTouchX = null, tcTouchY = null, tcDeslizo = false;
-    function tcFotoTouchStart(ev) {
-      const t = ev.changedTouches && ev.changedTouches[0];
-      if (!t) return;
-      tcTouchX = t.clientX; tcTouchY = t.clientY;
+    let tcDeslizo = false, tcArrastrando = false;
+    function tcMontarTira(tira, fotos, alt) {
+      if (!tira) return;
+      tira.innerHTML = fotos.map(src => `<div class="tc-slide"><img src="${src}" alt="${alt || ""}" draggable="false"/></div>`).join("");
     }
-    function tcFotoTouchEnd(ev) {
-      const t = ev.changedTouches && ev.changedTouches[0];
-      if (!t || tcTouchX === null) return;
-      const dx = t.clientX - tcTouchX, dy = t.clientY - tcTouchY;
-      tcTouchX = null; tcTouchY = null;
-      if (Math.abs(dx) >= 40 && Math.abs(dx) > Math.abs(dy) * 1.5) {
-        tcDeslizo = true;
-        setTimeout(() => { tcDeslizo = false; }, 350);
+    function tcPosicionarTira(tira, idx, animar) {
+      if (!tira) return;
+      tira.classList.toggle("sin-anim", !animar);
+      tira.style.transform = `translateX(${-idx * 100}%)`;
+      if (!animar) requestAnimationFrame(() => tira.classList.remove("sin-anim"));
+    }
+    function tcIrAFoto(idx) {
+      tcFotoIdx = idx;
+      tcPosicionarTira(document.getElementById("tc-tira"), idx, true);
+      tcPosicionarTira(document.getElementById("tc-zoom-tira"), idx, true);
+      tcPintarFotos();
+    }
+    function tcDestinoDeslizamiento(dx, ancho, ms, idx, total) {
+      if (total < 2 || !ancho) return idx;
+      const umbral = ancho * 0.18;
+      const flick = Math.abs(dx) > 24 && ms < 250;
+      if (dx <= -umbral || (flick && dx < 0)) return Math.min(idx + 1, total - 1);
+      if (dx >= umbral || (flick && dx > 0)) return Math.max(idx - 1, 0);
+      return idx;
+    }
+    function tcArrastrarFotos(zona, tira, alCambiar, puedeArrastrar) {
+      if (!zona || !tira) return;
+      let x0 = null, y0 = null, t0 = 0, ancho = 0, horizontal = false, idxBase = 0;
+      zona.addEventListener("pointerdown", ev => {
+        if (puedeArrastrar && !puedeArrastrar()) return;
+        const p = byCode[pmCode];
+        if (!p || tcFotosDe(p).length < 2) return;
+        x0 = ev.clientX; y0 = ev.clientY; t0 = performance.now();
+        ancho = zona.clientWidth; horizontal = false; idxBase = tcFotoIdx;
+      });
+      zona.addEventListener("pointermove", ev => {
+        if (x0 === null) return;
+        const dx = ev.clientX - x0, dy = ev.clientY - y0;
+        if (!horizontal) {
+          if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+          if (Math.abs(dy) > Math.abs(dx)) { x0 = null; return; }
+          horizontal = true; tcArrastrando = true;
+          tira.classList.add("sin-anim");
+          try { zona.setPointerCapture(ev.pointerId); } catch (e) {}
+        }
+        const total = tcFotosDe(byCode[pmCode]).length;
+        let corrimiento = dx;
+        if ((idxBase === 0 && dx > 0) || (idxBase === total - 1 && dx < 0)) corrimiento = dx * 0.35;
+        tira.style.transform = `translateX(${-idxBase * ancho + corrimiento}px)`;
+      });
+      const soltar = ev => {
+        if (x0 === null) return;
+        const dx = ev.clientX - x0;
+        const eraHorizontal = horizontal;
+        x0 = null; horizontal = false; tcArrastrando = false;
+        if (!eraHorizontal) return;
+        tira.classList.remove("sin-anim");
+        void tira.offsetWidth;
+        const total = tcFotosDe(byCode[pmCode]).length;
+        if (Math.abs(dx) > 10) { tcDeslizo = true; setTimeout(() => { tcDeslizo = false; }, 350); }
         tcStageSalir();
-        tcFotoCambiar(dx < 0 ? 1 : -1);
-      }
+        alCambiar(tcDestinoDeslizamiento(dx, ancho, performance.now() - t0, idxBase, total));
+      };
+      zona.addEventListener("pointerup", soltar);
+      zona.addEventListener("pointercancel", soltar);
     }
     function tcNavAnterior() { if (!navLista || navLista.length < 2) return; const i = navIndice(); if (i < 0) return; irAProductoEnDetalle(navLista[(i - 1 + navLista.length) % navLista.length].code); }
     function tcNavSiguiente() { if (!navLista || navLista.length < 2) return; const i = navIndice(); if (i < 0) return; irAProductoEnDetalle(navLista[(i + 1) % navLista.length].code); }
@@ -3579,6 +3640,7 @@ HORARIOS DE ATENCIÓN
     /* Inclinación 3D + foco del cursor del escenario (la app lo hace
        con motion; aquí con JS plano). Sin movimiento reducido. */
     function tcStageMover(ev) {
+      if (ev.pointerType === "touch" || tcArrastrando) return;
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
       const stage = document.getElementById("tc-stage"); const marco = document.getElementById("tc-stage-marco"); const spot = document.getElementById("tc-stage-spot");
       if (!stage || !marco) return;
@@ -3594,23 +3656,35 @@ HORARIOS DE ATENCIÓN
     function tcAbrirZoom() { if (tcDeslizo) { tcDeslizo = false; return; } tcActualizarZoom(); document.getElementById("tc-zoom").classList.remove("hidden"); }
     function tcCerrarZoom() { tcZoomReset(); document.getElementById("tc-zoom").classList.add("hidden"); }
     let tcZoom2x = false;
-    function tcZoomReset() { tcZoom2x = false; const f = document.querySelector(".tc-zoom-foto"); if (f) f.classList.remove("tc-z2"); const img = document.getElementById("tc-zoom-img"); if (img) img.style.transform = ""; }
-    function tcZoomOrigen(ev) { const f = document.querySelector(".tc-zoom-foto"); const img = document.getElementById("tc-zoom-img"); if (!f || !img || !ev || ev.clientX === undefined) return; const r = f.getBoundingClientRect(); const x = Math.min(100, Math.max(0, ((ev.clientX - r.left) / r.width) * 100)); const y = Math.min(100, Math.max(0, ((ev.clientY - r.top) / r.height) * 100)); img.style.transformOrigin = x + "% " + y + "%"; }
-    function tcZoomFoto(ev) { const img = document.getElementById("tc-zoom-img"); const f = document.querySelector(".tc-zoom-foto"); if (!img || !f) return; tcZoom2x = !tcZoom2x; if (tcZoom2x) { tcZoomOrigen(ev); img.style.transform = "scale(2)"; f.classList.add("tc-z2"); } else { tcZoomReset(); } }
+    function tcZoomImgActual() {
+      const tira = document.getElementById("tc-zoom-tira");
+      const slide = tira && tira.children[tcFotoIdx];
+      return slide ? slide.querySelector("img") : null;
+    }
+    function tcZoomReset() { tcZoom2x = false; const f = document.querySelector(".tc-zoom-foto"); if (f) f.classList.remove("tc-z2"); document.querySelectorAll("#tc-zoom-tira .tc-slide img").forEach(img => { img.style.transform = ""; }); }
+    function tcZoomOrigen(ev) { const f = document.querySelector(".tc-zoom-foto"); const img = tcZoomImgActual(); if (!f || !img || !ev || ev.clientX === undefined) return; const r = f.getBoundingClientRect(); const x = Math.min(100, Math.max(0, ((ev.clientX - r.left) / r.width) * 100)); const y = Math.min(100, Math.max(0, ((ev.clientY - r.top) / r.height) * 100)); img.style.transformOrigin = x + "% " + y + "%"; }
+    function tcZoomFoto(ev) { if (tcDeslizo) { tcDeslizo = false; return; } const img = tcZoomImgActual(); const f = document.querySelector(".tc-zoom-foto"); if (!img || !f) return; tcZoom2x = !tcZoom2x; if (tcZoom2x) { tcZoomOrigen(ev); img.style.transform = "scale(2)"; f.classList.add("tc-z2"); } else { tcZoomReset(); } }
     function tcZoomMover(ev) { if (!tcZoom2x) return; tcZoomOrigen(ev); }
     function tcActualizarZoom() {
       tcZoomReset();
       const p = byCode[pmCode]; if (!p) return;
-      document.getElementById("tc-zoom-img").src = tcFotosDe(p)[tcFotoIdx] || p.img;
-      document.getElementById("tc-zoom-img").alt = p.name;
+      const fotos = tcFotosDe(p);
+      tcMontarTira(document.getElementById("tc-zoom-tira"), fotos, p.name);
+      tcPosicionarTira(document.getElementById("tc-zoom-tira"), tcFotoIdx, false);
       document.getElementById("tc-zoom-etiqueta").textContent = p.name;
+      document.getElementById("tc-zoom-ayuda").textContent = fotos.length > 1 ? "Desliza para cambiar de foto · Toca para acercar ×2" : "Toca la foto para acercar ×2";
       const lista = navLista;
       const tiene = lista && lista.length >= 2;
       document.getElementById("tc-zoom-ant").style.visibility = tiene ? "" : "hidden";
       document.getElementById("tc-zoom-sig").style.visibility = tiene ? "" : "hidden";
       const idx = tiene ? lista.findIndex(x => x.code === pmCode) : 0;
       document.getElementById("tc-zoom-cont").textContent = tiene ? (idx + 1) + " / " + lista.length : "1 / 1";
+      tcPintarFotos();
     }
+    /* Arrastrar para cambiar de foto, en el detalle y en el zoom
+       (en el zoom solo sin acercar; acercado, el dedo mueve la foto). */
+    tcArrastrarFotos(document.getElementById("tc-stage-marco"), document.getElementById("tc-tira"), tcIrAFoto, null);
+    tcArrastrarFotos(document.getElementById("tc-zoom-foto"), document.getElementById("tc-zoom-tira"), tcIrAFoto, () => !tcZoom2x);
     document.addEventListener("keydown", e => {
       const zoom = document.getElementById("tc-zoom");
       if (!zoom || zoom.classList.contains("hidden")) return;
@@ -4761,10 +4835,10 @@ HORARIOS DE ATENCIÓN
 <div class="tc-detalle-grid">
 <div class="tc-stage-col">
 <div class="tc-stage" id="tc-stage" onpointermove="tcStageMover(event)" onpointerleave="tcStageSalir()">
-<div class="tc-stage-marco" id="tc-stage-marco" ontouchstart="tcFotoTouchStart(event)" ontouchend="tcFotoTouchEnd(event)">
+<div class="tc-stage-marco" id="tc-stage-marco">
 <div class="tc-stage-spot" id="tc-stage-spot" aria-hidden="true"></div>
 <button type="button" class="tc-stage-btn" id="tc-stage-btn" onclick="tcAbrirZoom()">
-<img id="tc-img" alt=""/>
+<div class="tc-tira" id="tc-tira"></div>
 <div class="tc-stage-scrim" aria-hidden="true"></div>
 <div class="tc-stage-pie"><span class="tc-stage-etiqueta" id="tc-stage-etiqueta"></span><span class="tc-stage-acercar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg><span>Acercar</span></span></div>
 </button>
@@ -4828,8 +4902,8 @@ HORARIOS DE ATENCIÓN
 <div class="tc-zoom hidden" id="tc-zoom" onclick="if(event.target===this) tcCerrarZoom()">
 <div class="tc-zoom-panel">
 <div class="tc-zoom-enc"><span id="tc-zoom-etiqueta"></span><button type="button" class="tc-zoom-x" onclick="tcCerrarZoom()" aria-label="Cerrar vista ampliada"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
-<div class="tc-zoom-foto" onclick="tcZoomFoto(event)" onpointermove="tcZoomMover(event)"><img id="tc-zoom-img" alt=""/></div>
-<div class="tc-zoom-ayuda">Toca la foto para acercar ×2</div>
+<div class="tc-zoom-foto" id="tc-zoom-foto" onclick="tcZoomFoto(event)" onpointermove="tcZoomMover(event)"><div class="tc-tira" id="tc-zoom-tira"></div><div class="tc-foto-puntos" id="tc-zoom-puntos" aria-hidden="true"></div></div>
+<div class="tc-zoom-ayuda" id="tc-zoom-ayuda">Toca la foto para acercar ×2</div>
 <div class="tc-zoom-pie">
 <button type="button" class="tc-zoom-nav" id="tc-zoom-ant" onclick="tcNavAnterior()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>Anterior</span></button>
 <span class="tc-zoom-cont" id="tc-zoom-cont"></span>
