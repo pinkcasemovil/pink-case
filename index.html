@@ -1379,8 +1379,8 @@
 .tc-stage:hover .tc-stage-spot{opacity:1}
 .tc-stage-btn{position:relative;display:block;height:100%;width:100%;cursor:zoom-in;background:none;border:none;padding:0}
 .tc-stage-btn img{height:100%;width:100%;object-fit:cover}
-.tc-stage-scrim{pointer-events:none;position:absolute;inset-inline:0;bottom:0;height:6rem;background:linear-gradient(to top,rgba(0,0,0,.75),rgba(0,0,0,.3),transparent)}
-.tc-stage-pie{pointer-events:none;position:absolute;inset-inline:1rem;bottom:1rem;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:.5rem}
+.tc-stage-scrim{display:none}
+.tc-stage-pie{display:none}
 .tc-stage-etiqueta{font-size:.75rem;font-weight:500;color:rgba(255,255,255,.85);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tc-stage-acercar{display:inline-flex;align-items:center;gap:.375rem;border-radius:.5rem;border:1px solid rgba(255,255,255,.15);background:rgba(0,0,0,.55);padding:.375rem .625rem;font-size:.75rem;font-weight:500;color:#fff;backdrop-filter:blur(12px);white-space:nowrap;flex-shrink:0}
 .tc-stage-acercar svg{height:.875rem;width:.875rem;color:#F472B6}
@@ -1392,13 +1392,13 @@
 /* Galería v11: flechas DENTRO de la foto del detalle (las miniaturas de
    abajo siguen siendo los otros productos del grupo). Mismo aspecto que
    .tc-dock-flecha, a 44 px por el umbral táctil. */
-.tc-foto-flecha{display:inline-flex;height:2.75rem;width:2.75rem;flex-shrink:0;align-items:center;justify-content:center;border-radius:.5rem;border:1px solid rgba(255,255,255,.1);background:rgba(0,0,0,.45);color:#D8CEDF;cursor:pointer;transition:background .15s,color .15s;position:absolute;top:50%;transform:translateY(-50%);z-index:30}
-.tc-foto-flecha:hover{background:rgba(255,255,255,.09);color:#fff}
-.tc-foto-flecha svg{height:1rem;width:1rem}
+.tc-foto-flecha{display:inline-flex;height:2.75rem;width:2.75rem;flex-shrink:0;align-items:center;justify-content:center;border:none;background:none;color:#fff;cursor:pointer;transition:opacity .15s,color .15s;position:absolute;top:50%;transform:translateY(-50%);z-index:30;padding:0;-webkit-tap-highlight-color:transparent}
+.tc-foto-flecha:hover{color:#fff;opacity:.85}.tc-foto-flecha:active{opacity:.6}
+.tc-foto-flecha svg{height:1.75rem;width:1.75rem;filter:drop-shadow(0 1px 3px rgba(0,0,0,.85)) drop-shadow(0 0 6px rgba(0,0,0,.45))}
 .tc-foto-ant{left:.75rem}
 .tc-foto-sig{right:.75rem}
-.tc-foto-cont{position:absolute;top:.75rem;right:.75rem;z-index:30;font-family:'JetBrains Mono',monospace;font-size:.75rem;font-variant-numeric:tabular-nums;color:#D8CEDF;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.1);border-radius:.5rem;padding:.25rem .5rem}
-.tc-foto-puntos{position:absolute;left:50%;bottom:.875rem;transform:translateX(-50%);z-index:30;display:flex;gap:.375rem;pointer-events:none}.tc-foto-punto{width:.4375rem;height:.4375rem;border-radius:9999px;background:rgba(255,255,255,.35);transition:all .2s}.tc-foto-punto.activo{background:#fff;width:1.125rem}.tc-stage-marco{touch-action:pan-y}
+.tc-foto-cont{position:absolute;top:.75rem;right:.875rem;z-index:30;font-family:'JetBrains Mono',monospace;font-size:.8125rem;font-weight:600;font-variant-numeric:tabular-nums;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 8px rgba(0,0,0,.55);pointer-events:none}
+.tc-foto-puntos{position:absolute;left:50%;bottom:.875rem;transform:translateX(-50%);z-index:30;display:flex;gap:.375rem;pointer-events:none}.tc-foto-punto{width:.4375rem;height:.4375rem;border-radius:9999px;background:rgba(255,255,255,.45);box-shadow:0 1px 3px rgba(0,0,0,.8);transition:all .2s}.tc-foto-punto.activo{background:#fff;width:1.125rem}.tc-stage-marco{touch-action:pan-y}
 .tc-tira{display:flex;height:100%;width:100%;transition:transform .34s cubic-bezier(.22,.61,.36,1);will-change:transform}
 .tc-tira.sin-anim{transition:none}
 .tc-slide{flex:0 0 100%;height:100%;overflow:hidden}
