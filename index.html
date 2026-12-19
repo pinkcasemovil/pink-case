@@ -1403,6 +1403,7 @@
 .tc-tira.sin-anim{transition:none}
 .tc-slide{flex:0 0 100%;height:100%;overflow:hidden}
 .tc-slide img{-webkit-user-drag:none;user-select:none}
+.tc-stage-btn,.tc-tira,.tc-slide,.tc-slide img,.tc-zoom-foto .tc-tira,.tc-zoom-foto .tc-slide,.tc-zoom-foto .tc-slide img{touch-action:pan-y}
 .tc-zoom-foto{position:relative;touch-action:pan-y}
 .tc-dock-minis{display:flex;align-items:center;justify-content:center;gap:.625rem;overflow-x:auto;padding:.25rem 0;scrollbar-width:none}
 .tc-dock-minis::-webkit-scrollbar{display:none}
@@ -3467,6 +3468,7 @@ HORARIOS DE ATENCIÓN
       if (puntosZoom) puntosZoom.innerHTML = puntosHtml;
     }
     function tcFotoCambiar(d) {
+      if (tcDeslizo) return;
       const p = byCode[pmCode]; if (!p) return;
       const fotos = tcFotosDe(p); if (fotos.length < 2) return;
       const antes = tcFotoIdx;
@@ -3520,7 +3522,8 @@ HORARIOS DE ATENCIÓN
         const dx = ev.clientX - x0, dy = ev.clientY - y0;
         if (!horizontal) {
           if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
-          if (Math.abs(dy) > Math.abs(dx)) { x0 = null; return; }
+          if (Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx) * 1.5) { x0 = null; return; }
+          if (Math.abs(dx) < 10 || Math.abs(dx) <= Math.abs(dy)) return;
           horizontal = true; tcArrastrando = true;
           tira.classList.add("sin-anim");
           try { zona.setPointerCapture(ev.pointerId); } catch (e) {}
@@ -3544,7 +3547,14 @@ HORARIOS DE ATENCIÓN
         alCambiar(tcDestinoDeslizamiento(dx, ancho, performance.now() - t0, idxBase, total));
       };
       zona.addEventListener("pointerup", soltar);
-      zona.addEventListener("pointercancel", soltar);
+      zona.addEventListener("pointercancel", () => {
+        if (x0 === null) return;
+        const eraHorizontal = horizontal;
+        x0 = null; horizontal = false; tcArrastrando = false;
+        if (!eraHorizontal) return;
+        tira.classList.remove("sin-anim");
+        alCambiar(idxBase);
+      });
     }
     function tcNavAnterior() { if (!navLista || navLista.length < 2) return; const i = navIndice(); if (i < 0) return; irAProductoEnDetalle(navLista[(i - 1 + navLista.length) % navLista.length].code); }
     function tcNavSiguiente() { if (!navLista || navLista.length < 2) return; const i = navIndice(); if (i < 0) return; irAProductoEnDetalle(navLista[(i + 1) % navLista.length].code); }
@@ -3683,8 +3693,24 @@ HORARIOS DE ATENCIÓN
     }
     /* Arrastrar para cambiar de foto, en el detalle y en el zoom
        (en el zoom solo sin acercar; acercado, el dedo mueve la foto). */
-    tcArrastrarFotos(document.getElementById("tc-stage-marco"), document.getElementById("tc-tira"), tcIrAFoto, null);
-    tcArrastrarFotos(document.getElementById("tc-zoom-foto"), document.getElementById("tc-zoom-tira"), tcIrAFoto, () => !tcZoom2x);
+    /* OJO: este script corre ANTES de que exista el detalle en el DOM
+       (el markup va despues), asi que el gesto se registra al cargar
+       el DOM; registrarlo aqui directo dejaba zona=null y el swipe
+       nunca se activaba (bug 2026-12-19). */
+    function tcIniciarArrastreFotos() {
+      const marco = document.getElementById("tc-stage-marco");
+      const zoomFoto = document.getElementById("tc-zoom-foto");
+      if (marco && !marco.dataset.tcSwipe) {
+        marco.dataset.tcSwipe = "1";
+        tcArrastrarFotos(marco, document.getElementById("tc-tira"), tcIrAFoto, null);
+      }
+      if (zoomFoto && !zoomFoto.dataset.tcSwipe) {
+        zoomFoto.dataset.tcSwipe = "1";
+        tcArrastrarFotos(zoomFoto, document.getElementById("tc-zoom-tira"), tcIrAFoto, () => !tcZoom2x);
+      }
+    }
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", tcIniciarArrastreFotos);
+    else tcIniciarArrastreFotos();
     document.addEventListener("keydown", e => {
       const zoom = document.getElementById("tc-zoom");
       if (!zoom || zoom.classList.contains("hidden")) return;
